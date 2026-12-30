@@ -315,6 +315,9 @@ export async function updateWorkerProfile(uid, updates) {
   if (typeof updates.name === 'string' && updates.name.trim()) {
     payload.name = updates.name.trim();
   }
+  if (typeof updates.position === 'string') {
+    payload.position = updates.position.trim();
+  }
   await updateDoc(userRef, payload);
   return payload;
 }
@@ -322,13 +325,14 @@ export async function updateWorkerProfile(uid, updates) {
 /**
  * Admin sessiyasini buzmasdan yangi ishchi yaratish (Firebase Auth + Firestore)
  */
-export async function createWorkerByAdmin({ name, email, password, monthlySalary }) {
+export async function createWorkerByAdmin({ name, email, password, position, monthlySalary }) {
   const authUser = await createWorkerAuthAccount(name, email, password);
   const profile = {
     name: authUser.name,
     email: authUser.email,
     photoURL: '',
     role: 'worker',
+    position: (position || '').trim(),
     monthlySalary: Math.max(0, Number(monthlySalary || 0)),
     createdAt: new Date().toISOString()
   };

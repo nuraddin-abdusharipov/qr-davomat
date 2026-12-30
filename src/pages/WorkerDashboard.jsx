@@ -124,7 +124,10 @@ export default function WorkerDashboard() {
               <p className="muted-text">
                 {formatDateUz(todayKey)} • {clockText}
               </p>
-              <h1 className="profile-name">{user?.name || 'Ishchi'}</h1>
+              <div className="name-with-role">
+                <h1 className="profile-name">{user?.name || 'Ishchi'}</h1>
+                {user?.position && <span className="role-pill">{user.position}</span>}
+              </div>
               <p className="muted-text profile-email">{user?.email}</p>
             </div>
           </div>

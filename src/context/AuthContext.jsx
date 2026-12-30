@@ -55,6 +55,7 @@ async function syncUserDocument(firebaseUser, fallbackName = '') {
       email: data.email || firebaseUser.email || '',
       photoURL: data.photoURL || firebaseUser.photoURL || '',
       role: data.role || 'worker',
+      position: data.position || '',
       monthlySalary: Number(data.monthlySalary || 0),
       createdAt: data.createdAt || null
     };

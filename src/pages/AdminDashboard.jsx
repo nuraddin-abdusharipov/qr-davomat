@@ -547,7 +547,12 @@ export default function AdminDashboard() {
                               </div>
                             )}
                             <div>
-                              <strong>{worker.name}</strong>
+                              <div className="name-with-role">
+                                <strong>{worker.name}</strong>
+                                {worker.position && (
+                                  <span className="role-pill">{worker.position}</span>
+                                )}
+                              </div>
                               <small className="muted-text">{worker.email}</small>
                             </div>
                           </div>

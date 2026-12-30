@@ -33,6 +33,7 @@ export function getCachedProfile() {
     email: data.email || '',
     photoURL: data.photoURL || '',
     role: data.role || 'worker',
+    position: data.position || '',
     monthlySalary: Number(data.monthlySalary || 0)
   };
 }
@@ -45,6 +46,7 @@ export function setCachedProfile(profile) {
     email: profile.email || '',
     photoURL: profile.photoURL || '',
     role: profile.role || 'worker',
+    position: profile.position || '',
     monthlySalary: Number(profile.monthlySalary || 0),
     cachedAt: Date.now()
   });
