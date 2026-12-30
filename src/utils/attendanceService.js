@@ -33,6 +33,7 @@ export async function getAttendanceRules() {
       timezone: data.timezone || DEFAULT_RULES.timezone,
       workStartTime: data.workStartTime || DEFAULT_RULES.workStartTime,
       lateCutoffTime: data.lateCutoffTime || DEFAULT_RULES.lateCutoffTime,
+      fineEndTime: data.fineEndTime || DEFAULT_RULES.fineEndTime,
       finePerMinute: Number(data.finePerMinute ?? DEFAULT_RULES.finePerMinute)
     };
   } catch (err) {
@@ -46,6 +47,7 @@ export async function saveAttendanceRules(rules) {
     timezone: rules.timezone || DEFAULT_RULES.timezone,
     workStartTime: rules.workStartTime || DEFAULT_RULES.workStartTime,
     lateCutoffTime: rules.lateCutoffTime || DEFAULT_RULES.lateCutoffTime,
+    fineEndTime: rules.fineEndTime || DEFAULT_RULES.fineEndTime,
     finePerMinute: Math.max(0, Number(rules.finePerMinute || 0)),
     updatedAt: serverTimestamp()
   };

@@ -195,7 +195,7 @@ export default function CheckInPage() {
                 </button>
 
                 <p className="muted-text">
-                  {rules.workStartTime} dan kechiksangiz, har daqiqaga{' '}
+                  <strong>{rules.workStartTime}–{rules.fineEndTime || '11:00'}</strong> oralig‘ida kechiksangiz, har daqiqaga{' '}
                   <strong>{formatCurrency(rules.finePerMinute)}</strong> jarima hisoblanadi.
                 </p>
               </>

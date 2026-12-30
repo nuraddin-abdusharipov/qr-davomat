@@ -2,6 +2,7 @@ export const DEFAULT_RULES = {
   timezone: 'Asia/Tashkent',
   workStartTime: '09:00',
   lateCutoffTime: '10:00',
+  fineEndTime: '11:00',
   finePerMinute: 2000
 };
 
@@ -111,13 +112,17 @@ export function calculateArrivalMetrics(checkInDate = new Date(), rules = DEFAUL
   const tz = rules?.timezone || DEFAULT_RULES.timezone;
   const startMinutes = parseTimeToMinutes(rules?.workStartTime || DEFAULT_RULES.workStartTime);
   const cutoffMinutes = parseTimeToMinutes(rules?.lateCutoffTime || DEFAULT_RULES.lateCutoffTime);
+  const fineEndMinutes = parseTimeToMinutes(rules?.fineEndTime || DEFAULT_RULES.fineEndTime);
   const finePerMinute = Number(rules?.finePerMinute ?? DEFAULT_RULES.finePerMinute);
 
   const { hour, minute } = getTashkentTimeParts(checkInDate, tz);
   const arrivalMinutes = hour * 60 + minute;
 
   const lateMinutes = Math.max(0, arrivalMinutes - startMinutes);
-  const fineAmount = lateMinutes * finePerMinute;
+  // Jarima faqat fineEndTime (standart 11:00) gacha hisoblanadi
+  const cappedArrival = Math.min(arrivalMinutes, Math.max(startMinutes, fineEndMinutes));
+  const fineMinutes = Math.max(0, cappedArrival - startMinutes);
+  const fineAmount = fineMinutes * finePerMinute;
 
   let status = 'on_time';
   if (arrivalMinutes >= cutoffMinutes) {

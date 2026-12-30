@@ -670,6 +670,20 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="form-group">
+                  <label htmlFor="fineEndTime">Jarima tugash vaqti (nechigacha)</label>
+                  <input
+                    id="fineEndTime"
+                    type="time"
+                    className="form-input"
+                    value={rulesForm.fineEndTime || '11:00'}
+                    onChange={(e) =>
+                      setRulesForm((prev) => ({ ...prev, fineEndTime: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
                   <label htmlFor="finePerMinute">Har daqiqa jarima (so‘m)</label>
                   <input
                     id="finePerMinute"

@@ -157,8 +157,8 @@ export default function WorkerDashboard() {
           <div className="rule-strip">
             <IconClock size={15} />
             <span>
-              Ish vaqti: <strong>{rules.workStartTime}</strong> • Kechikish jarimasi:{' '}
-              <strong>{formatCurrency(rules.finePerMinute)}/daq</strong>
+              Ish vaqti: <strong>{rules.workStartTime}</strong> • Jarima:{' '}
+              <strong>{rules.workStartTime}–{rules.fineEndTime || '11:00'}</strong> ({formatCurrency(rules.finePerMinute)}/daq)
             </span>
           </div>
         </section>
