@@ -201,29 +201,62 @@ export default function AdminDashboard() {
     return { totalWorkers, presentToday, veryLateToday, totalFine, totalWorkedMinutes };
   }, [users, todayDoc, workerSummaries]);
 
-  // Tanlangan bitta ishchining sana bo'yicha barcha kelish-ketish tarixi
+  // Tanlangan bitta ishchining sana bo'yicha barcha kelish-ketish va to'lov tarixi
   const selectedWorkerHistory = useMemo(() => {
     if (selectedWorker === 'all') return [];
-    const filteredDocs = attendanceDocs.filter((doc) => {
-      const mKey = (doc.date || '').slice(0, 7);
+    const inPeriod = (dateKey) => {
+      const mKey = (dateKey || '').slice(0, 7);
       if (filterMode === 'current') return mKey === currentMonthKey;
       if (filterMode === 'month' && selectedMonth) return mKey === selectedMonth;
       return true;
-    });
+    };
 
-    const rows = [];
-    filteredDocs.forEach((doc) => {
+    const byDate = new Map();
+
+    attendanceDocs.forEach((doc) => {
+      if (!inPeriod(doc.date)) return;
       const rec = doc.records?.find((r) => r.userId === selectedWorker);
       if (rec && rec.checkIn) {
-        rows.push({
+        byDate.set(doc.date, {
           date: doc.date,
-          ...rec
+          ...rec,
+          paidToday: 0,
+          paidNotes: []
         });
       }
     });
 
-    return rows.sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [attendanceDocs, selectedWorker, filterMode, selectedMonth, currentMonthKey]);
+    payouts.forEach((p) => {
+      if (p.userId !== selectedWorker || !p.paidAt) return;
+      const pDate = getTashkentDateKey(new Date(p.paidAt), rules.timezone);
+      if (!inPeriod(pDate)) return;
+      const existing = byDate.get(pDate) || {
+        date: pDate,
+        userId: selectedWorker,
+        checkIn: null,
+        checkOut: null,
+        workedMinutes: 0,
+        lateMinutes: 0,
+        fineAmount: 0,
+        status: null,
+        paidToday: 0,
+        paidNotes: []
+      };
+      existing.paidToday += Number(p.amountPaid || 0);
+      if (p.reason) existing.paidNotes.push(p.reason);
+      byDate.set(pDate, existing);
+    });
+
+    return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+  }, [
+    attendanceDocs,
+    payouts,
+    selectedWorker,
+    filterMode,
+    selectedMonth,
+    currentMonthKey,
+    rules.timezone
+  ]);
 
   const handleSaveSalary = async (uid) => {
     const salary = Number(salaryEdits[uid] || 0);
@@ -609,6 +642,7 @@ export default function AdminDashboard() {
                             <th>Ishlagan</th>
                             <th>Kechikish</th>
                             <th>Jarima</th>
+                            <th>Berilgan pul</th>
                             <th>Holat</th>
                           </tr>
                         </thead>
@@ -628,7 +662,9 @@ export default function AdminDashboard() {
                                 <td>
                                   {row.checkOut
                                     ? formatWorkedDuration(row.workedMinutes)
-                                    : 'Jarayonda...'}
+                                    : row.checkIn
+                                      ? 'Jarayonda...'
+                                      : '—'}
                                 </td>
                                 <td className={row.lateMinutes > 0 ? 'text-warning' : ''}>
                                   {row.lateMinutes > 0 ? `${row.lateMinutes} daq.` : '—'}
@@ -636,10 +672,33 @@ export default function AdminDashboard() {
                                 <td className={row.fineAmount > 0 ? 'text-danger' : ''}>
                                   {row.fineAmount > 0 ? formatCurrency(row.fineAmount) : '0 so‘m'}
                                 </td>
+                                <td className={row.paidToday > 0 ? 'text-success' : 'muted-text'}>
+                                  {row.paidToday > 0 ? (
+                                    <>
+                                      <strong>{formatCurrency(row.paidToday)}</strong>
+                                      {row.paidNotes.length > 0 && (
+                                        <div
+                                          className="muted-text"
+                                          style={{ fontSize: '0.72rem' }}
+                                        >
+                                          {row.paidNotes.join(', ')}
+                                        </div>
+                                      )}
+                                    </>
+                                  ) : (
+                                    '—'
+                                  )}
+                                </td>
                                 <td>
-                                  <span className={`status-badge status-badge--${rowStatus.tone}`}>
-                                    {rowStatus.label}
-                                  </span>
+                                  {row.checkIn ? (
+                                    <span className={`status-badge status-badge--${rowStatus.tone}`}>
+                                      {rowStatus.label}
+                                    </span>
+                                  ) : (
+                                    <span className="status-badge status-badge--info">
+                                      To‘lov
+                                    </span>
+                                  )}
                                 </td>
                               </tr>
                             );
