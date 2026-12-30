@@ -255,6 +255,43 @@ export async function performCheckOut({ dateKey, token, user }) {
   });
 }
 
+/**
+ * Faqat bitta ishchining belgilangan kundagi jarimasini xavfsiz olib tashlash (runTransaction)
+ * Boshqa ishchilarning yozuvlariga tegilmaydi.
+ */
+export async function clearWorkerFineForDate(dateKey, userId) {
+  if (!dateKey || !userId) {
+    throw new Error('Sana yoki ishchi ID topilmadi.');
+  }
+  const attRef = doc(db, 'attendance', dateKey);
+
+  return runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(attRef);
+    if (!snap.exists()) {
+      throw new Error('Ushbu kun uchun davomat hujjati topilmadi.');
+    }
+
+    const data = snap.data();
+    const records = Array.isArray(data.records) ? [...data.records] : [];
+    const targetIndex = records.findIndex((r) => r.userId === userId);
+
+    if (targetIndex === -1) {
+      throw new Error('Ushbu ishchining bugungi davomat yozuvi topilmadi.');
+    }
+
+    const updatedRecord = {
+      ...records[targetIndex],
+      fineAmount: 0,
+      fineWaived: true
+    };
+
+    records[targetIndex] = updatedRecord;
+    transaction.update(attRef, { records });
+
+    return updatedRecord;
+  });
+}
+
 export async function getAllUsers() {
   const snap = await getDocs(collection(db, 'users'));
   return snap.docs

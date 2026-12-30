@@ -15,6 +15,7 @@ import {
   saveAttendanceRules,
   updateWorkerProfile,
   createWorkerByAdmin,
+  clearWorkerFineForDate,
   createPayout
 } from '../utils/attendanceService';
 import {
@@ -65,6 +66,7 @@ export default function AdminDashboard() {
   const [qrLoading, setQrLoading] = useState(false);
   const [payoutTarget, setPayoutTarget] = useState(null);
   const [addWorkerOpen, setAddWorkerOpen] = useState(false);
+  const [waivingFineId, setWaivingFineId] = useState(null);
   const [savingRules, setSavingRules] = useState(false);
   const [salaryEdits, setSalaryEdits] = useState({});
 
@@ -281,6 +283,35 @@ export default function AdminDashboard() {
       [newWorker.uid]: String(newWorker.monthlySalary || 0)
     }));
     showToast(`${newWorker.name} muvaffaqiyatli qo‘shildi`, 'success');
+  };
+
+  const handleWaiveTodayFine = async (worker, todayRecord) => {
+    if (!worker?.uid || !todayRecord || Number(todayRecord.fineAmount || 0) <= 0) return;
+    const confirmed = window.confirm(
+      `${worker.name} ning bugungi ${formatCurrency(todayRecord.fineAmount)} jarimasini olib tashlaysizmi?\n\n(Boshqa ishchilarning jarimasiga tegilmaydi.)`
+    );
+    if (!confirmed) return;
+
+    setWaivingFineId(worker.uid);
+    try {
+      const updated = await clearWorkerFineForDate(todayKey, worker.uid);
+      setAttendanceDocs((prev) =>
+        prev.map((docItem) => {
+          if (docItem.date !== todayKey) return docItem;
+          return {
+            ...docItem,
+            records: (docItem.records || []).map((rec) =>
+              rec.userId === worker.uid ? updated : rec
+            )
+          };
+        })
+      );
+      showToast(`${worker.name} ning bugungi jarimasi olib tashlandi`, 'success');
+    } catch (err) {
+      showToast(err?.message || 'Jarimani olib tashlashda xatolik', 'error');
+    } finally {
+      setWaivingFineId(null);
+    }
   };
 
   const handlePayoutSubmit = async (payload) => {
@@ -602,15 +633,34 @@ export default function AdminDashboard() {
                         <div className="worker-card__foot">
                           <div className="muted-text">
                             Berish kerak: <strong>{formatCurrency(item.suggestedDue)}</strong>
+                            {todayRecord?.fineWaived && (
+                              <div className="text-success" style={{ fontSize: '0.75rem' }}>
+                                Bugungi jarima bekor qilingan
+                              </div>
+                            )}
                           </div>
-                          <button
-                            type="button"
-                            className="btn btn--primary btn--sm"
-                            onClick={() => setPayoutTarget(item)}
-                          >
-                            <IconWallet size={15} />
-                            <span>Pul berish</span>
-                          </button>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            {todayRecord && Number(todayRecord.fineAmount || 0) > 0 && (
+                              <button
+                                type="button"
+                                className="btn btn--secondary btn--sm text-danger"
+                                disabled={waivingFineId === worker.uid}
+                                onClick={() => handleWaiveTodayFine(worker, todayRecord)}
+                              >
+                                {waivingFineId === worker.uid
+                                  ? 'O‘chirilmoqda...'
+                                  : 'Jarimani olib tashlash'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn--primary btn--sm"
+                              onClick={() => setPayoutTarget(item)}
+                            >
+                              <IconWallet size={15} />
+                              <span>Pul berish</span>
+                            </button>
+                          </div>
                         </div>
                       </article>
                     );
