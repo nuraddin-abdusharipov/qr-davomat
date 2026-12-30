@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // 1. Foydalanuvchilar profili
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Yangi ishchini faqat admin qo'sha oladi
+      // (Birinchi adminni Firebase Console orqali users/{uid} ga role: "admin" qilib qo'shasiz)
+      allow create: if isAdmin();
+
+      // Admin barcha maydonlarni yangilay oladi; ishchi esa rol va maoshni o'zgartira olmaydi
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.monthlySalary == resource.data.monthlySalary
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // 2. Kunlik QR davomat hujjatlari (attendance/{YYYY-MM-DD})
+    match /attendance/{dateId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['records'])
+        && request.resource.data.token == resource.data.token
+        && request.resource.data.url == resource.data.url
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.records is list
+        && request.resource.data.records.size() >= resource.data.records.size()
+      );
+    }
+
+    // 3. To'lovlar tarixi (payouts/{payoutId})
+    match /payouts/{payoutId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 4. Davomat qoidalari (settings/attendance_rules)
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
