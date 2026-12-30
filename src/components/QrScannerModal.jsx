@@ -25,6 +25,23 @@ function extractCheckInPath(rawText) {
   return null;
 }
 
+async function safeStopAndClear(instance) {
+  if (!instance) return;
+  try {
+    if (instance.isScanning) {
+      await instance.stop();
+    }
+  } catch {
+    // html5-qrcode ba'zan sinxron string xato tashlaydi:
+    // "Cannot stop, scanner is not running or paused."
+  }
+  try {
+    instance.clear();
+  } catch {
+    // ignore
+  }
+}
+
 export default function QrScannerModal({ isOpen, onClose, onScanSuccess }) {
   const scannerRef = useRef(null);
   const handledRef = useRef(false);
@@ -53,7 +70,7 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }) {
             qrbox: { width: 240, height: 240 },
             aspectRatio: 1.0
           },
-          (decodedText) => {
+          async (decodedText) => {
             if (handledRef.current || !mounted) return;
             const path = extractCheckInPath(decodedText);
             if (!path) {
@@ -61,12 +78,12 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }) {
               return;
             }
             handledRef.current = true;
-            html5QrCode
-              .stop()
-              .catch(() => {})
-              .finally(() => {
-                onScanSuccess(path);
-              });
+            const activeInstance = scannerRef.current;
+            scannerRef.current = null;
+            await safeStopAndClear(activeInstance);
+            if (mounted) {
+              onScanSuccess(path);
+            }
           },
           () => {
             // Har kadrda QR topilmasa normal — jim o'tkazamiz
@@ -97,18 +114,7 @@ export default function QrScannerModal({ isOpen, onClose, onScanSuccess }) {
       clearTimeout(timer);
       const instance = scannerRef.current;
       scannerRef.current = null;
-      if (instance) {
-        instance
-          .stop()
-          .then(() => instance.clear())
-          .catch(() => {
-            try {
-              instance.clear();
-            } catch {
-              // ignore
-            }
-          });
-      }
+      safeStopAndClear(instance);
     };
   }, [isOpen, onScanSuccess]);
 
