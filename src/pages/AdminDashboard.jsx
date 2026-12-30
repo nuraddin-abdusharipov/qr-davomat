@@ -201,6 +201,30 @@ export default function AdminDashboard() {
     return { totalWorkers, presentToday, veryLateToday, totalFine, totalWorkedMinutes };
   }, [users, todayDoc, workerSummaries]);
 
+  // Tanlangan bitta ishchining sana bo'yicha barcha kelish-ketish tarixi
+  const selectedWorkerHistory = useMemo(() => {
+    if (selectedWorker === 'all') return [];
+    const filteredDocs = attendanceDocs.filter((doc) => {
+      const mKey = (doc.date || '').slice(0, 7);
+      if (filterMode === 'current') return mKey === currentMonthKey;
+      if (filterMode === 'month' && selectedMonth) return mKey === selectedMonth;
+      return true;
+    });
+
+    const rows = [];
+    filteredDocs.forEach((doc) => {
+      const rec = doc.records?.find((r) => r.userId === selectedWorker);
+      if (rec && rec.checkIn) {
+        rows.push({
+          date: doc.date,
+          ...rec
+        });
+      }
+    });
+
+    return rows.sort((a, b) => (a.date < b.date ? 1 : -1));
+  }, [attendanceDocs, selectedWorker, filterMode, selectedMonth, currentMonthKey]);
+
   const handleSaveSalary = async (uid) => {
     const salary = Number(salaryEdits[uid] || 0);
     try {
@@ -558,6 +582,72 @@ export default function AdminDashboard() {
                       </article>
                     );
                   })}
+                </div>
+              )}
+
+              {selectedWorker !== 'all' && (
+                <div className="worker-history-block">
+                  <div className="worker-history-head">
+                    <h3>Kelish-ketish tarixi (sana bo‘yicha)</h3>
+                    <span className="muted-text">
+                      Jami {selectedWorkerHistory.length} kun
+                    </span>
+                  </div>
+
+                  {selectedWorkerHistory.length === 0 ? (
+                    <div className="empty-state empty-state--compact">
+                      <p>Tanlangan davrda ushbu ishchining kelish-ketish yozuvlari yo‘q.</p>
+                    </div>
+                  ) : (
+                    <div className="table-scroll">
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>Sana</th>
+                            <th>Kelgan</th>
+                            <th>Ketgan</th>
+                            <th>Ishlagan</th>
+                            <th>Kechikish</th>
+                            <th>Jarima</th>
+                            <th>Holat</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedWorkerHistory.map((row) => {
+                            const rowStatus = getStatusMeta(row);
+                            return (
+                              <tr key={`${row.date}-${row.userId}`}>
+                                <td>
+                                  <strong>{formatDateUz(row.date)}</strong>
+                                  <div className="muted-text" style={{ fontSize: '0.74rem' }}>
+                                    {row.date}
+                                  </div>
+                                </td>
+                                <td>{formatTimeFromISO(row.checkIn, rules.timezone)}</td>
+                                <td>{formatTimeFromISO(row.checkOut, rules.timezone)}</td>
+                                <td>
+                                  {row.checkOut
+                                    ? formatWorkedDuration(row.workedMinutes)
+                                    : 'Jarayonda...'}
+                                </td>
+                                <td className={row.lateMinutes > 0 ? 'text-warning' : ''}>
+                                  {row.lateMinutes > 0 ? `${row.lateMinutes} daq.` : '—'}
+                                </td>
+                                <td className={row.fineAmount > 0 ? 'text-danger' : ''}>
+                                  {row.fineAmount > 0 ? formatCurrency(row.fineAmount) : '0 so‘m'}
+                                </td>
+                                <td>
+                                  <span className={`status-badge status-badge--${rowStatus.tone}`}>
+                                    {rowStatus.label}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

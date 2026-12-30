@@ -1326,6 +1326,27 @@ code {
   border-top: 1px solid var(--border);
 }
 
+.worker-history-block {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.worker-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.worker-history-head h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 /* Forms */
 .form-group {
   display: flex;
